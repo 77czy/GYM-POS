@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.total_members }}</div>
+            <div class="stat-label">Total Members</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-id-card"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.active_subscriptions }}</div>
+            <div class="stat-label">Active Subscriptions</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-sign-in-alt"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.todays_checkins }}</div>
+            <div class="stat-label">Today's Check-ins</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-walking"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.currently_in_gym }}</div>
+            <div class="stat-label">Currently In Gym</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow">
+            <i class="fas fa-peso-sign"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.monthly_revenue|currency }}</div>
+            <div class="stat-label">This Month's Revenue</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.expiring_soon }}</div>
+            <div class="stat-label">Expiring Soon (7 days)</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-clipboard-check"></i> Today's Attendance</h3>
+            <a href="{{ url_for('attendance') }}" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            {% if todays_attendance %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Check In</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in todays_attendance %}
+                    <tr>
+                        <td>
+                            <div class="member-info">
+                                <div class="member-avatar">{{ record.first_name[0] }}{{ record.last_name[0] }}</div>
+                                <div class="member-name">{{ record.first_name }} {{ record.last_name }}</div>
+                            </div>
+                        </td>
+                        <td>{{ record.check_in|datetime('%I:%M %p') }}</td>
+                        <td>
+                            {% if record.check_out %}
+                            <span class="badge badge-info">Checked Out</span>
+                            {% else %}
+                            <span class="checked-in-badge">In Gym</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-clipboard"></i>
+                <p>No check-ins today yet</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-exclamation-triangle"></i> Expiring Subscriptions</h3>
+            <a href="{{ url_for('subscriptions') }}" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            {% if expiring_subscriptions %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Plan</th>
+                        <th>Expires</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in expiring_subscriptions %}
+                    <tr>
+                        <td>
+                            <div class="member-info">
+                                <div class="member-avatar">{{ sub.first_name[0] }}{{ sub.last_name[0] }}</div>
+                                <div class="member-name">{{ sub.first_name }} {{ sub.last_name }}</div>
+                            </div>
+                        </td>
+                        <td>{{ sub.plan_name }}</td>
+                        <td><span class="badge badge-warning">{{ sub.end_date|date }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-check-circle"></i>
+                <p>No subscriptions expiring soon</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block page_title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 2rem;">
+    <i class="fas fa-exclamation-triangle"
+        style="font-size: 5rem; color: var(--accent-yellow); margin-bottom: 1.5rem;"></i>
+    <h1 style="font-size: 3rem; margin-bottom: 0.5rem;">404</h1>
+    <p style="font-size: 1.25rem; color: var(--text-secondary); margin-bottom: 2rem;">Page not found</p>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+        <i class="fas fa-home"></i> Go to Dashboard
+    </a>
+</div>
+{% endblock %}

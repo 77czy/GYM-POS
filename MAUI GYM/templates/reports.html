@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.total_members }}</div>
+            <div class="stat-label">Total Active Members</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-user-plus"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.new_members_month }}</div>
+            <div class="stat-label">New Members This Month</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-id-card"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.active_subscriptions }}</div>
+            <div class="stat-label">Active Subscriptions</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow">
+            <i class="fas fa-peso-sign"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ stats.monthly_revenue|currency }}</div>
+            <div class="stat-label">Revenue This Month</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-chart-line"></i> Attendance Summary</h3>
+        </div>
+        <div class="card-body">
+            <div style="text-align: center; padding: 2rem;">
+                <div class="stat-value" style="font-size: 4rem; color: var(--primary);">{{ stats.todays_checkins }}
+                </div>
+                <div class="stat-label" style="font-size: 1.25rem;">Check-ins Today</div>
+            </div>
+            <div style="display: flex; justify-content: space-around; margin-top: 1rem;">
+                <div style="text-align: center;">
+                    <div class="stat-value">{{ stats.currently_in_gym }}</div>
+                    <div class="stat-label">Currently In Gym</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-exclamation-circle"></i> Subscription Alerts</h3>
+        </div>
+        <div class="card-body">
+            <div style="text-align: center; padding: 2rem;">
+                <div class="stat-value" style="font-size: 4rem; color: var(--accent-yellow);">{{ stats.expiring_soon }}
+                </div>
+                <div class="stat-label" style="font-size: 1.25rem;">Expiring in 7 Days</div>
+            </div>
+            <div style="margin-top: 1rem; text-align: center;">
+                <a href="{{ url_for('subscriptions') }}" class="btn btn-primary">
+                    <i class="fas fa-eye"></i> View Expiring Subscriptions
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-info-circle"></i> Quick Links</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a href="{{ url_for('members') }}" class="btn btn-secondary">
+                <i class="fas fa-users"></i> Manage Members
+            </a>
+            <a href="{{ url_for('attendance') }}" class="btn btn-secondary">
+                <i class="fas fa-clipboard-check"></i> View Attendance
+            </a>
+            <a href="{{ url_for('subscriptions') }}" class="btn btn-secondary">
+                <i class="fas fa-id-card"></i> Manage Subscriptions
+            </a>
+            <a href="{{ url_for('payments') }}" class="btn btn-secondary">
+                <i class="fas fa-peso-sign"></i> View Payments
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

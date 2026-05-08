@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <div class="toolbar-left">
+        <h3>Quick Check-in/Check-out</h3>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-sign-in-alt"></i> Check In Member</h3>
+        </div>
+        <div class="card-body">
+            <form id="checkinForm">
+                <div class="form-group">
+                    <label class="form-label">Select Member</label>
+                    <select class="form-control form-select" id="checkinMember" required>
+                        <option value="">Choose a member...</option>
+                        {% for member in members %}
+                        {% if not member.is_checked_in %}
+                        <option value="{{ member.id }}">{{ member.first_name }} {{ member.last_name }}</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-sign-in-alt"></i> Check In
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-sign-out-alt"></i> Check Out Member</h3>
+        </div>
+        <div class="card-body">
+            <form id="checkoutForm">
+                <div class="form-group">
+                    <label class="form-label">Select Member (Currently In Gym)</label>
+                    <select class="form-control form-select" id="checkoutMember" required>
+                        <option value="">Choose a member...</option>
+                        {% for member in members %}
+                        {% if member.is_checked_in %}
+                        <option value="{{ member.id }}">{{ member.first_name }} {{ member.last_name }}</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-sign-out-alt"></i> Check Out
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-clipboard-list"></i> Today's Attendance</h3>
+        <span class="badge badge-info">{{ todays_attendance|length }} Records</span>
+    </div>
+    <div class="card-body">
+        {% if todays_attendance %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Phone</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in todays_attendance %}
+                    <tr>
+                        <td>
+                            <div class="member-info">
+                                <div class="member-avatar">{{ record.first_name[0] }}{{ record.last_name[0] }}</div>
+                                <div class="member-name">{{ record.first_name }} {{ record.last_name }}</div>
+                            </div>
+                        </td>
+                        <td>{{ record.phone or '-' }}</td>
+                        <td>{{ record.check_in|datetime('%I:%M %p') }}</td>
+                        <td>{{ record.check_out|datetime('%I:%M %p') if record.check_out else '-' }}</td>
+                        <td>
+                            {% if record.check_out %}
+                            {% set duration = (record.check_out - record.check_in).total_seconds() // 60 %}
+                            {{ (duration // 60)|int }}h {{ (duration % 60)|int }}m
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.check_out %}
+                            <span class="badge badge-info">Checked Out</span>
+                            {% else %}
+                            <span class="checked-in-badge">In Gym</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-clipboard"></i>
+            <p>No attendance records for today</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.getElementById('checkinForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const memberId = document.getElementById('checkinMember').value;
+
+        const response = await fetch('/api/attendance/checkin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ member_id: parseInt(memberId) })
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            showToast('Member checked in successfully', 'success');
+            location.reload();
+        } else {
+            showToast(result.error || 'Failed to check in', 'error');
+        }
+    };
+
+    document.getElementById('checkoutForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const memberId = document.getElementById('checkoutMember').value;
+
+        const response = await fetch('/api/attendance/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ member_id: parseInt(memberId) })
+        });
+
+        if (response.ok) {
+            showToast('Member checked out successfully', 'success');
+            location.reload();
+        } else {
+            showToast('Failed to check out', 'error');
+        }
+    };
+</script>
+{% endblock %}

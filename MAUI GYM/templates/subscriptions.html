@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block page_title %}Subscriptions{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <div class="toolbar-left">
+        <h3>Subscription Plans</h3>
+    </div>
+    <div class="toolbar-right">
+        <button class="btn btn-primary" onclick="openAddPlanModal()">
+            <i class="fas fa-plus"></i> Add Plan
+        </button>
+    </div>
+</div>
+
+<div class="grid-3" style="margin-bottom: 2rem;">
+    {% for plan in plans %}
+    <div class="plan-card">
+        <div class="plan-name">{{ plan.name }}</div>
+        <div class="plan-price">{{ plan.price|currency }} <span>/ {{ plan.duration_days }} days</span></div>
+        <div class="plan-duration">
+            {% if plan.duration_days == 1 %}Daily Pass
+            {% elif plan.duration_days == 7 %}Weekly
+            {% elif plan.duration_days == 30 %}Monthly
+            {% elif plan.duration_days == 90 %}Quarterly
+            {% elif plan.duration_days == 180 %}Semi-Annual
+            {% elif plan.duration_days == 365 %}Annual
+            {% else %}{{ plan.duration_days }} Days{% endif %}
+        </div>
+        {% if plan.description %}
+        <div class="plan-description">{{ plan.description }}</div>
+        {% endif %}
+        <div style="margin-top: 1rem;">
+            <button class="btn btn-sm btn-secondary"
+                onclick="editPlan({{ plan.id }}, '{{ plan.name }}', '{{ plan.description or '' }}', {{ plan.duration_days }}, {{ plan.price }})">
+                <i class="fas fa-edit"></i> Edit
+            </button>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-id-card"></i>
+        <p>No subscription plans created</p>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-exclamation-triangle"></i> Expiring Subscriptions (Next 14 Days)</h3>
+        <span class="badge badge-warning">{{ expiring_subscriptions|length }} Expiring</span>
+    </div>
+    <div class="card-body">
+        {% if expiring_subscriptions %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Phone</th>
+                        <th>Plan</th>
+                        <th>Expires</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in expiring_subscriptions %}
+                    <tr>
+                        <td>
+                            <div class="member-info">
+                                <div class="member-avatar">{{ sub.first_name[0] }}{{ sub.last_name[0] }}</div>
+                                <div class="member-name">{{ sub.first_name }} {{ sub.last_name }}</div>
+                            </div>
+                        </td>
+                        <td>{{ sub.phone or '-' }}</td>
+                        <td><span class="badge badge-info">{{ sub.plan_name }}</span></td>
+                        <td><span class="badge badge-warning">{{ sub.end_date|date }}</span></td>
+                        <td>
+                            <a href="{{ url_for('members') }}?search={{ sub.first_name }}"
+                                class="btn btn-sm btn-primary">
+                                <i class="fas fa-sync"></i> Renew
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-check-circle"></i>
+            <p>No subscriptions expiring in the next 14 days</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function openAddPlanModal() {
+        const html = `
+        <form id="addPlanForm">
+            <div class="form-group">
+                <label class="form-label">Plan Name *</label>
+                <input type="text" class="form-control" name="name" required placeholder="e.g., Monthly Premium">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Duration (Days) *</label>
+                    <input type="number" class="form-control" name="duration_days" required min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price (₱) *</label>
+                    <input type="number" class="form-control" name="price" required min="0" step="0.01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea class="form-control" name="description" rows="2" placeholder="Optional description"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Plan</button>
+            </div>
+        </form>
+    `;
+        openModal('Add Subscription Plan', html);
+        document.getElementById('addPlanForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            data.duration_days = parseInt(data.duration_days);
+            data.price = parseFloat(data.price);
+
+            const response = await fetch('/api/plans', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                showToast('Plan created successfully', 'success');
+                closeModal();
+                location.reload();
+            } else {
+                showToast('Failed to create plan', 'error');
+            }
+        };
+    }
+
+    function editPlan(id, name, description, duration, price) {
+        const html = `
+        <form id="editPlanForm">
+            <div class="form-group">
+                <label class="form-label">Plan Name *</label>
+                <input type="text" class="form-control" name="name" value="${name}" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Duration (Days) *</label>
+                    <input type="number" class="form-control" name="duration_days" value="${duration}" required min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price (₱) *</label>
+                    <input type="number" class="form-control" name="price" value="${price}" required min="0" step="0.01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea class="form-control" name="description" rows="2">${description}</textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    `;
+        openModal('Edit Subscription Plan', html);
+        document.getElementById('editPlanForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            data.duration_days = parseInt(data.duration_days);
+            data.price = parseFloat(data.price);
+
+            const response = await fetch(`/api/plans/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                showToast('Plan updated successfully', 'success');
+                closeModal();
+                location.reload();
+            } else {
+                showToast('Failed to update plan', 'error');
+            }
+        };
+    }
+</script>
+{% endblock %}

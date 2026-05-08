@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block page_title %}Payments{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon yellow">
+            <i class="fas fa-peso-sign"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ revenue.total|currency }}</div>
+            <div class="stat-label">Total Revenue (Filtered)</div>
+        </div>
+    </div>
+    {% for method in revenue.by_method %}
+    <div class="stat-card">
+        <div
+            class="stat-icon {% if method.payment_method == 'Cash' %}green{% elif method.payment_method == 'GCash' %}blue{% else %}purple{% endif %}">
+            <i
+                class="fas {% if method.payment_method == 'Cash' %}fa-money-bill{% elif method.payment_method == 'GCash' %}fa-mobile{% elif method.payment_method == 'Card' %}fa-credit-card{% else %}fa-university{% endif %}"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ method.amount|currency }}</div>
+            <div class="stat-label">{{ method.payment_method }} ({{ method.count }} txns)</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="toolbar">
+    <div class="toolbar-left">
+        <form method="GET" action="{{ url_for('payments') }}" style="display: flex; gap: 0.75rem; align-items: center;">
+            <input type="date" class="form-control" name="start_date" value="{{ start_date }}"
+                style="max-width: 180px;">
+            <span>to</span>
+            <input type="date" class="form-control" name="end_date" value="{{ end_date }}" style="max-width: 180px;">
+            <button type="submit" class="btn btn-secondary">Filter</button>
+            {% if start_date or end_date %}
+            <a href="{{ url_for('payments') }}" class="btn btn-secondary">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+    <div class="toolbar-right">
+        <button class="btn btn-primary" onclick="openAddPaymentModal()">
+            <i class="fas fa-plus"></i> Add Payment
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-history"></i> Payment History</h3>
+    </div>
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Member</th>
+                        <th>Plan</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Reference</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.payment_date|datetime('%b %d, %Y %I:%M %p') }}</td>
+                        <td>
+                            <div class="member-info">
+                                <div class="member-avatar">{{ payment.first_name[0] }}{{ payment.last_name[0] }}</div>
+                                <div class="member-name">{{ payment.first_name }} {{ payment.last_name }}</div>
+                            </div>
+                        </td>
+                        <td>{{ payment.plan_name or '-' }}</td>
+                        <td><strong>{{ payment.amount|currency }}</strong></td>
+                        <td>
+                            <span
+                                class="badge {% if payment.payment_method == 'Cash' %}badge-success{% elif payment.payment_method == 'GCash' %}badge-info{% else %}badge-warning{% endif %}">
+                                {{ payment.payment_method }}
+                            </span>
+                        </td>
+                        <td>{{ payment.reference_number or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-receipt"></i>
+            <p>No payment records found</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const members = {{ members| tojson }};
+    const plans = {{ plans| tojson }};
+
+    function openAddPaymentModal() {
+        const html = `
+        <form id="addPaymentForm">
+            <div class="form-group">
+                <label class="form-label">Member *</label>
+                <select class="form-control form-select" name="member_id" required>
+                    <option value="">Select Member</option>
+                    ${members.map(m => `<option value="${m.id}">${m.first_name} ${m.last_name}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Amount (₱) *</label>
+                    <input type="number" class="form-control" name="amount" required min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Payment Method</label>
+                    <select class="form-control form-select" name="payment_method">
+                        <option value="Cash">Cash</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Card">Card</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reference Number</label>
+                <input type="text" class="form-control" name="reference_number" placeholder="Transaction ID or receipt number">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notes</label>
+                <textarea class="form-control" name="notes" rows="2" placeholder="Optional notes"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Record Payment</button>
+            </div>
+        </form>
+    `;
+        openModal('Record Payment', html);
+        document.getElementById('addPaymentForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            data.amount = parseFloat(data.amount);
+            data.member_id = parseInt(data.member_id);
+
+            const response = await fetch('/api/payments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                showToast('Payment recorded successfully', 'success');
+                closeModal();
+                location.reload();
+            } else {
+                showToast('Failed to record payment', 'error');
+            }
+        };
+    }
+</script>
+{% endblock %}
